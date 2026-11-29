@@ -244,6 +244,60 @@ def form_nuevo(request: Request):
     return _render(request, "nuevo.html", ses, "nuevo", valores={}, tonos=config_store.TONOS_VALIDOS)
 
 
+@app.post("/diarios/probar", response_class=HTMLResponse)
+def probar_desde_formulario(request: Request,
+                            csrf: str = Form(""),
+                            nombre: str = Form(""),
+                            slug: str = Form(""),
+                            base_url: str = Form(""),
+                            usuario: str = Form(""),
+                            password: str = Form(""),
+                            dueno: str = Form(""),
+                            telegram_id: str = Form(""),
+                            horarios: str = Form("08:00, 20:00"),
+                            notas_por_corrida: int = Form(1),
+                            tonos: List[str] = Form([]),
+                            sitio_dir: str = Form(""),
+                            preparar_wp: str = Form(""),
+                            instalar_plugin: str = Form(""),
+                            forzar: str = Form(""),
+                            borrador: str = Form("")):
+    """Prueba la conexión sin JavaScript: vuelve a la misma página con el resultado.
+
+    El botón del formulario apunta acá con formaction, así que el aviso aparece
+    aunque el JS no cargue (proxy, caché, navegador viejo).
+    """
+    ses = leer_sesion(request.cookies.get(COOKIE))
+    if not ses:
+        return RedirectResponse("/login", status_code=303)
+    valores = _valores_form(nombre, slug, base_url, usuario, dueno, telegram_id, horarios,
+                            notas_por_corrida, tonos, sitio_dir, bool(preparar_wp),
+                            bool(instalar_plugin), bool(forzar), bool(borrador))
+    if not _csrf_ok(request, csrf):
+        return _render(request, "nuevo.html", ses, "nuevo", valores=valores,
+                       tonos=config_store.TONOS_VALIDOS,
+                       err="Sesión vencida, volvé a intentar.")
+
+    if not base_url.strip() or not usuario.strip() or not password.strip():
+        return _render(request, "nuevo.html", ses, "nuevo", valores=valores,
+                       tonos=config_store.TONOS_VALIDOS,
+                       prueba={"ok": False, "estado": "faltan_datos",
+                               "mensaje": "Completá dominio, usuario y contraseña de WordPress."})
+    try:
+        url = config_store.normalizar_url(base_url)
+    except config_store.ErrorValidacion as e:
+        return _render(request, "nuevo.html", ses, "nuevo", valores=valores,
+                       tonos=config_store.TONOS_VALIDOS,
+                       prueba={"ok": False, "estado": "url", "mensaje": str(e)})
+
+    prueba = wp_client.probar_jwt(url, usuario.strip(), password.strip())
+    if prueba.get("ok"):
+        sitio = wp_client.info_sitio(url)
+        prueba["sitio"] = sitio.get("nombre")
+    return _render(request, "nuevo.html", ses, "nuevo", valores=valores,
+                   tonos=config_store.TONOS_VALIDOS, prueba=prueba)
+
+
 @app.post("/diarios/nuevo")
 def crear(request: Request,
           csrf: str = Form(""),
@@ -278,7 +332,9 @@ def crear(request: Request,
         if not sitio_dir.strip():
             return _render(request, "nuevo.html", ses, "nuevo", valores=valores,
                            tonos=config_store.TONOS_VALIDOS,
-                           err="Para preparar el WordPress necesito la carpeta del sitio en el servidor.")
+                           err="Para preparar el WordPress necesito la carpeta del sitio en este "
+                               "servidor. Si el WordPress está en otro servidor, desmarcá "
+                               "'Preparar el WordPress' y seguí las instrucciones de la misma pantalla.")
         preparacion = wp_prepare.preparar(sitio_dir.strip(), instalar_plugin=bool(instalar_plugin))
 
     if not forzar:

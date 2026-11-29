@@ -20,9 +20,10 @@
 </div>
 {% endif %}
 
-{% if prueba and not prueba.ok %}
-<div class="alerta err">
-  <strong>Prueba de conexión: {{ prueba.estado }}.</strong> {{ prueba.mensaje }}
+{% if prueba %}
+<div class="alerta {{ 'ok' if prueba.ok else 'err' }}">
+  <strong>Prueba de conexión: {{ 'OK' if prueba.ok else prueba.estado }}.</strong> {{ prueba.mensaje }}{% if prueba.sitio %} — {{ prueba.sitio }}{% endif %}
+  {% if prueba.ok %}<br><span class="mini">La contraseña no queda escrita en el formulario: volvé a escribirla si vas a crear el diario ahora.</span>{% endif %}
 </div>
 {% endif %}
 
@@ -57,14 +58,19 @@
     </div>
 
     <div class="probar">
-      <button class="btn" type="button" id="btn-probar">Probar conexión</button>
-      <div class="prueba-resultado" id="prueba-res"></div>
+      <button class="btn" type="submit" id="btn-probar" formaction="/diarios/probar" formnovalidate>Probar conexión</button>
+      <div class="prueba-resultado" id="prueba-res" role="status" aria-live="polite"></div>
     </div>
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>Preparar el WordPress</h2><span class="hint">solo si el sitio vive en tu servidor</span></div>
+    <div class="card-head"><h2>Preparar el WordPress</h2><span class="hint">opcional</span></div>
     <div class="campos">
+      <div class="campo ancho">
+        <p class="mini">Con el dominio, el usuario y la contraseña alcanza: si el WordPress ya tiene el plugin
+        <em>JWT Authentication for WP REST API</em> funcionando, dejá esta parte vacía. Lo de abajo sirve solo
+        cuando el sitio vive en <strong>este mismo servidor</strong> y querés que el panel lo configure solo.</p>
+      </div>
       <div class="campo ancho">
         <label for="sitio_dir">Carpeta del sitio</label>
         <input id="sitio_dir" name="sitio_dir" type="text" value="{{ valores.sitio_dir or '' }}" placeholder="/home/mlorenzo/docker/sitio3">
@@ -72,13 +78,38 @@
       </div>
       <div class="campo ancho">
         <label class="chip-linea">
-          <input type="checkbox" name="preparar_wp" value="1" {{ 'checked' if valores.preparar_wp or not valores else '' }}>
+          <input type="checkbox" name="preparar_wp" value="1" {{ 'checked' if valores.preparar_wp else '' }}>
           <span>Preparar el WordPress automáticamente (clave JWT + .htaccess)</span>
         </label>
         <label class="chip-linea">
           <input type="checkbox" name="instalar_plugin" value="1" {{ 'checked' if valores.instalar_plugin else '' }}>
           <span>Instalar el plugin JWT si falta (repositorio oficial de WordPress)</span>
         </label>
+      </div>
+      <div class="campo ancho">
+        <details class="ayuda">
+          <summary>El WordPress está en otro servidor: qué hace falta</summary>
+          <ol>
+            <li>Instalar y activar el plugin <strong>JWT Authentication for WP REST API</strong> en ese WordPress.</li>
+            <li>Agregar la clave en <code>wp-config.php</code>, antes de la línea <em>That's all, stop editing</em>:
+              <pre>define('JWT_AUTH_SECRET_KEY', 'pega-aca-una-clave-larga');
+define('JWT_AUTH_CORS_ENABLE', true);</pre>
+              La clave se genera en ese servidor con <code>openssl rand -base64 48</code>.
+            </li>
+            <li>Si el sitio usa Apache, permitir el header <code>Authorization</code> en el <code>.htaccess</code>:
+              <pre># BEGIN Notibot JWT
+&lt;IfModule mod_rewrite.c&gt;
+RewriteEngine on
+RewriteCond %{HTTP:Authorization} ^(.*)
+RewriteRule ^(.*) - [E=HTTP_AUTHORIZATION:%1]
+&lt;/IfModule&gt;
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+# END Notibot JWT</pre>
+            </li>
+            <li>Volver acá y usar <strong>Probar conexión</strong>: si dice OK, el diario ya se puede crear sin carpeta local.</li>
+          </ol>
+          <p class="mini">El panel nunca necesita la clave JWT: solo usuario y contraseña de WordPress.</p>
+        </details>
       </div>
     </div>
   </section>

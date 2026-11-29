@@ -308,6 +308,13 @@ input::placeholder { color: #4f5f78; }
 .prueba-resultado.err { color: #ffb0b0; }
 .prueba-resultado.info { color: #b9c9ff; }
 
+.ayuda { border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; padding: 10px 14px; background: #0d1420; }
+.ayuda summary { cursor: pointer; font-size: 13px; color: #cfdcf4; }
+.ayuda ol { margin: 10px 0 6px; padding-left: 20px; font-size: 12.5px; color: #b9c6dc; line-height: 1.55; }
+.ayuda li { margin-bottom: 8px; }
+.ayuda pre { margin: 8px 0 0; padding: 10px 12px; background: #080d15; border-radius: 8px; overflow-x: auto; font-size: 11.5px; color: #cfe1ff; }
+.ayuda code { font-size: 12px; }
+
 .acciones-final { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 30px; }
 
 .form-inline { display: flex; align-items: center; gap: 10px; padding: 16px 18px 8px; }
