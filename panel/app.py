@@ -23,6 +23,7 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 
 from core import wp_prepare
 from panel import config_store, runner, stats, wp_client
@@ -392,10 +393,13 @@ async def api_probar(request: Request):
         url = config_store.normalizar_url(cuerpo.get("base_url") or "")
     except config_store.ErrorValidacion as e:
         return JSONResponse({"ok": False, "estado": "url", "mensaje": str(e)})
-    resultado = wp_client.probar_jwt(url, (cuerpo.get("usuario") or "").strip(),
-                                     (cuerpo.get("password") or "").strip())
+    # La prueba puede tardar (sitio remoto, TLS, Cloudflare): la corrida en un
+    # hilo aparte para que el resto del panel siga respondiendo mientras tanto.
+    resultado = await run_in_threadpool(
+        wp_client.probar_jwt, url, (cuerpo.get("usuario") or "").strip(),
+        (cuerpo.get("password") or "").strip())
     if resultado.get("ok"):
-        sitio = wp_client.info_sitio(url)
+        sitio = await run_in_threadpool(wp_client.info_sitio, url)
         resultado["sitio"] = sitio.get("nombre")
     return JSONResponse(resultado)
 

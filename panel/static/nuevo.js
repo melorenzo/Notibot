@@ -44,6 +44,12 @@
 
       if (!data) {
         // Proxy, sesión vencida en HTML o error del servidor: que se vea el motivo.
+        if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+          pintar('err', 'El panel no llegó a responder (HTTP ' + resp.status + ' en la puerta de ' +
+            'entrada). Suele pasar cuando el contenedor se acaba de reiniciar o el sitio tarda ' +
+            'demasiado: esperá unos segundos y volvé a probar.');
+          return;
+        }
         pintar('err', 'El panel respondió HTTP ' + resp.status + ' sin datos. ' + texto.slice(0, 120));
         return;
       }
