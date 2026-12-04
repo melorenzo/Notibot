@@ -182,5 +182,37 @@
     "default_author": null,
     "default_categories": [],
     "default_tags": []
+  },
+  "loscienbarrios": {
+    "name": "Los Cien Barrios",
+    "base_url": "https://loscienbarrios.com.ar",
+    "wp_posts_endpoint": "/wp-json/wp/v2/posts",
+    "wp_media_endpoint": "/wp-json/wp/v2/media",
+    "jwt_token_url": "/wp-json/jwt-auth/v1/token",
+    "username_env": "LCB_USER",
+    "password_env": "LCB_PASS",
+    "allowed_telegram_ids": {
+      "6165724246": "Maty"
+    },
+    "default_status": "publish",
+    "default_author": null,
+    "default_categories": [],
+    "default_tags": []
+  },
+  "delidiet": {
+    "name": "Deli Diet",
+    "base_url": "https://delidiet.com.ar",
+    "wp_posts_endpoint": "/wp-json/wp/v2/posts",
+    "wp_media_endpoint": "/wp-json/wp/v2/media",
+    "jwt_token_url": "/wp-json/jwt-auth/v1/token",
+    "username_env": "DD_USER",
+    "password_env": "DD_PASS",
+    "allowed_telegram_ids": {
+      "6165724246": "Maty"
+    },
+    "default_status": "publish",
+    "default_author": null,
+    "default_categories": [],
+    "default_tags": []
   }
 }
