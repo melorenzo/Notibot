@@ -128,6 +128,11 @@ for L in "${LETRAS[@]}"; do
         else
             echo "  ✗ falta /app/cron_worker_${lc}.py o /app/logs dentro del contenedor"
         fi
+        # La versión de Python delata una imagen vieja: los crons E–H salen
+        # de otro compose y se quedaron en 3.9 sin scrapling mientras A–D
+        # corrían 3.12.
+        pyv="$(docker exec "$cont" python -V 2>&1 | tail -1)"
+        echo "  ${pyv:-python: no pude leer la versión}"
         # Importar el worker no ejecuta main() (está bajo __main__), pero carga
         # cron_base → scraping.enrich → scraping.dom → scrapling. Si el
         # contenedor no tiene las dependencias, el worker muere acá y el log
