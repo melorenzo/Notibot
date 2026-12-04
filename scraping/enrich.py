@@ -18,9 +18,12 @@ from typing import Any, Dict
 
 import requests
 
-try:  # importado como paquete (cron_base / bot_telegram)
+# El import tiene que ser sin try/except: si `dom` falla adentro (por ejemplo
+# porque falta scrapling o cambió de versión), un except ImportError lo tapaba y
+# el log quedaba con "No module named 'dom'", que no dice nada del problema real.
+if __package__:  # importado como paquete (cron_base / bot_telegram)
     from . import dom
-except ImportError:  # pragma: no cover - corrida como script suelto
+else:  # pragma: no cover - corrida como script suelto
     import dom  # type: ignore
 
 HEADERS = {

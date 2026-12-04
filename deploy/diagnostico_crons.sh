@@ -65,6 +65,7 @@ SIN_LINEA=()
 CONT_CAIDO=()
 SIN_HOY=()
 OK=()
+IMPORT_MALO=()
 
 for L in "${LETRAS[@]}"; do
     lc="$(printf '%s' "$L" | tr 'A-Z' 'a-z')"
@@ -127,6 +128,17 @@ for L in "${LETRAS[@]}"; do
         else
             echo "  ✗ falta /app/cron_worker_${lc}.py o /app/logs dentro del contenedor"
         fi
+        # Importar el worker no ejecuta main() (está bajo __main__), pero carga
+        # cron_base → scraping.enrich → scraping.dom → scrapling. Si el
+        # contenedor no tiene las dependencias, el worker muere acá y el log
+        # queda con un traceback en vez de con líneas de la corrida.
+        if err_imp="$(docker exec -w /app "$cont" python -c "import cron_worker_${lc}" 2>&1)"; then
+            echo "  ✓ import cron_worker_${lc}: OK"
+        else
+            IMPORT_MALO+=("$L")
+            echo "  ✗ import cron_worker_${lc} falla: el worker muere antes de arrancar"
+            printf '%s\n' "$err_imp" | tail -6 | sed 's/^/    | /'
+        fi
     fi
 
     if [ -f "$log" ]; then
@@ -149,6 +161,7 @@ echo "==========================================================================
 echo "  con línea y corrida hoy : ${OK[*]:-ninguno}"
 echo "  sin línea en crontab    : ${SIN_LINEA[*]:-ninguno}"
 echo "  contenedor no corriendo : ${CONT_CAIDO[*]:-ninguno}"
+echo "  import roto (falta una dependencia en ese contenedor) : ${IMPORT_MALO[*]:-ninguno}"
 echo "  línea y contenedor OK, pero log sin líneas de hoy : ${SIN_HOY[*]:-ninguno}"
 echo
 echo "  Arreglo de las líneas (idempotente, pide --apply para escribir):"
