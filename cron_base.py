@@ -170,6 +170,17 @@ def tg_send(text: str, log: logging.Logger,
                 json=payload,
                 timeout=15,
             )
+            # Si el texto traía HTML sin escapar (el body de un error de
+            # WordPress, por ejemplo), Telegram devuelve 400 y el aviso no
+            # llega nunca: el fallo queda invisible. Mejor un mensaje sin
+            # formato que ningún mensaje.
+            if r.status_code == 400 and payload.get("parse_mode"):
+                sin_formato = {k: v for k, v in payload.items() if k != "parse_mode"}
+                r = requests.post(
+                    f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
+                    json=sin_formato,
+                    timeout=15,
+                )
             if r.status_code != 200:
                 todos_ok = False
                 log.warning("Telegram chat %s: HTTP %s (%s)", cid, r.status_code, (r.text or "")[:120])
@@ -594,6 +605,9 @@ def run_pipeline(
     diarios_cfg = all_diarios()
     cfg = diarios_cfg.get(diario_slug)
     if not cfg:
+        # Antes esto solo iba a Telegram: si el aviso fallaba, la corrida
+        # terminaba sin publicar y sin una sola línea en el log.
+        log.error("Diario %s no está en config/diarios.json: no puedo publicar", diario_slug)
         tg_error(f"Diario <b>{diario_slug}</b> no encontrado en diarios.json", cron_id, log)
         return
 
