@@ -168,16 +168,17 @@ docker compose up -d --force-recreate
 ### Los crons E–H salen de otro compose
 
 `notibot-cron-e` a `notibot-cron-h` **no** están en `docker-compose.yml`: viven en
-`/home/mlorenzo/docker/app2-notibot-V2/docker-compose.crons.yml` (proyecto
-`app2-notibot-v2`). `deploy_github.sh` no los recrea, así que después de
+`docker-compose.crons.yml`, en la raíz de este repo (proyecto `app2-notibot-v2`).
+Antes ese archivo existía solo en el server y se perdió en un `git reset`, así que
+no había con qué recrear los cuatro. `deploy_github.sh` no los recrea, así que después de
 construir una imagen nueva se quedan corriendo la anterior. Eso fue lo que dejó
 a E/F/G/H en Python 3.9, sin `scrapling`, muriendo en el import de
 `scraping/dom.py` durante días, con el log sin una sola línea de la corrida.
 
 ```bash
 cd /home/mlorenzo/docker/app2-notibot-V2
-docker compose -f docker-compose.crons.yml config --services
-docker compose -f docker-compose.crons.yml up -d --force-recreate
+docker compose -f docker-compose.crons.yml --project-name app2-notibot-v2 config --services
+docker compose -f docker-compose.crons.yml --project-name app2-notibot-v2 up -d --force-recreate
 
 # tiene que decir 3.12.x igual que notibot-cron-a, y esta línea no debe fallar
 docker exec notibot-cron-e python -V

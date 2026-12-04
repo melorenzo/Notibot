@@ -1,0 +1,82 @@
+# docker-compose.crons.yml — los cuatro crons que NO están en docker-compose.yml
+#
+# E/F/G/H viven acá porque se agregaron después, con su propio compose. El deploy
+# solo recrea /home/mlorenzo/docker/docker-compose.yml, así que estos cuatro se
+# quedaron corriendo la imagen que tenía `app2-notibot:latest` el día que se
+# crearon (Python 3.9, sin scrapling) mientras A–D ya iban por la 3.12. Resultado:
+# morían en el import de `scraping/dom.py` y el log quedaba sin una sola línea de
+# la corrida, así que el resumen nocturno decía "no corrió".
+#
+# Después de cada build de la imagen, recrearlos:
+#
+#   cd /home/mlorenzo/docker/app2-notibot-V2
+#   docker compose -f docker-compose.crons.yml --project-name app2-notibot-v2 up -d --force-recreate
+#   docker exec notibot-cron-e python -V      # tiene que decir 3.12.x, igual que notibot-cron-a
+#   docker exec notibot-cron-e python -c "import scrapling; print(scrapling.__version__)"
+#
+# Detalles que importan:
+#   - todos montan `.:/app`, o sea el mismo directorio que A–D: el código es uno solo.
+#   - la red es `docker_default` (la del compose principal), que es la que resuelve
+#     los WordPress por nombre (`wordpress-egos`, etc.). Si se los pasa a una red
+#     propia, F falla al publicar en Egos con un timeout de conexión.
+#   - `env_file: ./variables.env` es el archivo de secretos del server (chmod 600,
+#     no está en el repo). No poner valores a mano acá.
+
+x-cron: &cron
+  image: app2-notibot:latest
+  restart: unless-stopped
+  env_file:
+    - ./variables.env
+  volumes:
+    - .:/app
+  command: python -c "import time; [time.sleep(3600) or None for _ in iter(int, 1)]"
+  networks:
+    - notibot_net
+
+services:
+  notibot-cron-e:
+    <<: *cron
+    container_name: notibot-cron-e
+    environment:
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+      CRON_E_DIARIO: diario_ciudad
+      CRON_E_TONOS: "realista,serio"
+      CRON_MAX_RETRIES: "3"
+      TZ: America/Argentina/Buenos_Aires
+
+  notibot-cron-f:
+    <<: *cron
+    container_name: notibot-cron-f
+    environment:
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+      CRON_F_DIARIO: egos_noticias
+      CRON_F_TONOS: "ironico,entusiasta"
+      CRON_MAX_RETRIES: "3"
+      TZ: America/Argentina/Buenos_Aires
+
+  notibot-cron-g:
+    <<: *cron
+    container_name: notibot-cron-g
+    environment:
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+      CRON_G_DIARIO: loscienbarrios
+      CRON_G_TONOS: "entusiasta,realista"
+      CRON_MAX_RETRIES: "3"
+      TZ: America/Argentina/Buenos_Aires
+
+  notibot-cron-h:
+    <<: *cron
+    container_name: notibot-cron-h
+    environment:
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+      CRON_H_DIARIO: delidiet
+      CRON_H_TONOS: "entusiasta,realista"
+      CRON_MAX_RETRIES: "3"
+      TZ: America/Argentina/Buenos_Aires
+
+networks:
+  # No es una red nueva: es la del compose principal, referenciada por nombre
+  # para que estos containers queden en la misma que A–D.
+  notibot_net:
+    external: true
+    name: docker_default
